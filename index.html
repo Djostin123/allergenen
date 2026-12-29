@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Allergenenzoeker Zusje</title>
+<meta name="claude:search" content="Allergenenzoeker voor de kaarten van een restaurant: vul allergieën of ingrediënten in en zie per gerecht welk onderdeel je niet mag serveren, met de ingrediëntenlijst van elk onderdeel. Donkere pagina met gouden accenten, ronde zoekvelden, aanklikbare allergeen- en dieetgroepknoppen en resultaatkaarten per gerecht. Ook wel allergenenkaart, allergie-checker of allergenenmatrix.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0906;--ink:#f5f1e8;--gold:#c8a45b;--gold2:#f0d28a;--line:rgba(200,164,91,.24);--red:#ff6b6b;--amb:#f3b54a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;min-height:100dvh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 90% 50% at 15% -8%,rgba(200,164,91,.11),transparent 55%),radial-gradient(ellipse 60% 45% at 105% 108%,rgba(200,164,91,.07),transparent 55%)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:28px 16px 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="locked">
+<style>
+#gate{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:var(--bg)}
+#gate form{width:min(100%,380px);display:grid;gap:12px;text-align:center}
+#gate .err{color:var(--red);font-size:14px;min-height:20px;margin:0}
+body.locked .wrap{display:none}
+</style>
+<div id="gate"><form id="gf">
+<h1 class="title">Allergenenzoeker</h1>
+<p class="sub" style="margin:0">Alleen voor medewerkers van 't Zusje.</p>
+<input class="search" id="pw" type="password" autocomplete="current-password" placeholder="Wachtwoord" aria-label="Wachtwoord">
+<button class="btn" type="submit">Openen</button>
+<p class="err" id="perr" aria-live="polite"></p>
+</form></div>
+<div class="wrap">
+
+<style>
+.hero{padding:6vh 0 8px}
+.title{margin:0 0 6px;text-align:center;font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1.1;background:linear-gradient(180deg,#f4dc9c,#c8a45b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;margin:0 auto 22px;max-width:52ch;opacity:.65;font-size:15px}
+.fields{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.frow{display:flex;gap:10px;align-items:center}
+.search{flex:1;min-height:56px;border:1px solid rgba(200,164,91,.3);border-radius:999px;padding:0 22px;font-size:16px;outline:none;background:rgba(0,0,0,.35);transition:border-color .2s,box-shadow .2s}
+.search::placeholder{color:var(--ink);opacity:.45}
+.search:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(200,164,91,.16),0 0 26px -8px rgba(200,164,91,.45)}
+.fbtn{flex:none;width:56px;height:56px;border:1px solid rgba(200,164,91,.35);border-radius:999px;background:rgba(200,164,91,.06);color:var(--gold2);font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.fbtn:hover{background:rgba(200,164,91,.16)}
+.btn{width:100%;min-height:56px;border:0;border-radius:999px;background:linear-gradient(180deg,#f4dc9c 0%,#d9b26a 55%,#c8a45b 100%);color:#241a0c;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px -6px rgba(200,164,91,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn:hover{filter:brightness(1.06)}
+.kop{font-size:12px;font-weight:700;color:var(--gold2);margin:18px 0 9px;opacity:.9}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{min-height:38px;border:1px solid rgba(200,164,91,.32);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;background:rgba(200,164,91,.07);cursor:pointer}
+.chip:hover{background:rgba(200,164,91,.2);border-color:rgba(200,164,91,.6)}
+.chip[aria-pressed=true]{background:linear-gradient(180deg,#f4dc9c,#c8a45b);color:#241a0c;border-color:transparent}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px;padding:5px;border:1px solid var(--line);border-radius:999px;width:fit-content;max-width:100%}
+.tabs button{min-height:40px;border:0;border-radius:999px;padding:0 16px;background:none;cursor:pointer;font-size:14px;font-weight:600;opacity:.7}
+.tabs button[aria-pressed=true]{background:rgba(200,164,91,.18);color:var(--gold2);opacity:1}
+@media(max-width:640px){.search{min-height:52px;font-size:16px;padding:0 18px}.fbtn{width:52px;height:52px}.tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;border-radius:20px}}
+</style>
+<section class="hero">
+<h1 class="title">Vul allergieën in</h1>
+<p class="sub">Allergie, intolerantie of ingrediënt. Je ziet per gerecht welk onderdeel je moet weglaten.</p>
+<form id="f">
+<div class="fields" id="fields"></div>
+<button class="btn" type="submit">Zoek</button>
+</form>
+<div class="kop">De 14 allergenen</div>
+<div class="chips" id="al"></div>
+<div class="kop">Ook te zoeken op dieetgroep</div>
+<div class="chips" id="gr"></div>
+<div class="tabs" id="tabs" role="group" aria-label="Kaart"></div>
+</section>
+
+<style>
+.meta{margin:22px 0 12px;font-size:14px;opacity:.65;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.meta button{border:0;background:none;color:var(--gold2);cursor:pointer;font-size:14px;padding:0;min-height:32px}
+.results{display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#16110a,#100c07);box-shadow:0 8px 22px -10px rgba(0,0,0,.55)}
+.card:hover{border-color:rgba(200,164,91,.5)}
+.chead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 10px}
+.ctitle{margin:0;font-size:17px;font-weight:650;line-height:1.3}
+.ccat{font-size:12px;opacity:.5;margin-top:2px}
+.state{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.s3{background:rgba(255,107,107,.14);color:var(--red)}.s2{background:rgba(243,181,74,.14);color:var(--amb)}.s0{background:rgba(200,164,91,.1);color:var(--gold2)}
+.cmain{padding:0 18px 14px}
+.label{margin:8px 0 6px;font-size:12px;font-weight:700;color:var(--gold2)}
+.label.r{color:var(--red)}.label.a{color:var(--amb)}
+.hits{margin:0;padding-left:18px}
+.hits li{margin:5px 0}
+.why{font-size:13px;opacity:.6}
+details{border-top:1px solid rgba(200,164,91,.18);background:rgba(0,0,0,.2)}
+summary{list-style:none;cursor:pointer;padding:11px 18px;font-size:13px;opacity:.7;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+summary:hover{opacity:1}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"›";font-size:18px;color:var(--gold2);transition:transform .18s}
+details[open] summary::after{transform:rotate(90deg)}
+.dwrap{padding:0 18px 16px;display:grid;gap:8px}
+.comp{border:1px solid rgba(200,164,91,.2);border-radius:14px;padding:11px 14px;background:rgba(255,255,255,.02)}
+.comp.hit{border-color:rgba(255,107,107,.5)}
+.cname{margin:0 0 4px;font-size:14px;font-weight:650;color:var(--gold2)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.t3{background:rgba(255,107,107,.14);color:var(--red)}.t2{background:rgba(243,181,74,.14);color:var(--amb)}.t1{background:rgba(255,255,255,.08);opacity:.8}
+.ing{margin:0;font-size:13px;opacity:.82;line-height:1.55}
+.ing mark{background:rgba(255,107,107,.25);color:#fff;border-radius:3px;padding:0 2px}
+.noi{font-size:13px;opacity:.5;font-style:italic}
+.empty{border:1px dashed rgba(200,164,91,.35);border-radius:18px;padding:30px 16px;text-align:center;opacity:.7}
+.okwrap summary{border:1px solid var(--line);border-radius:16px;background:none;margin-top:6px}
+.oklist{display:flex;flex-wrap:wrap;gap:6px;padding:12px 4px}
+.oklist span{font-size:13px;padding:5px 12px;border-radius:999px;background:rgba(200,164,91,.08);border:1px solid rgba(200,164,91,.18)}
+</style>
+<section id="out" aria-live="polite"></section>
+
+<style>
+footer{margin-top:40px;font-size:13px;opacity:.55;line-height:1.6}
+footer p{margin:0 0 8px;max-width:75ch}
+</style>
+<footer>
+<p>Bron: recepten, halffabricaten, allergenen en productetiketten uit InOne, opgehaald op 29-12-2026 (Menukaart, Kinderkaart en Veganistische kaart van 23-11-2026, Drankenkaart van 05-10-2026).</p>
+<p>De 14 allergenen komen uit de allergeneninformatie van InOne. Zoeken op een ingrediënt doorzoekt de etiketten van de producten die aan elk onderdeel gekoppeld zijn. Staat er bij een onderdeel “geen etiket”, dan kun je alleen op de naam vertrouwen: check dan het product zelf. Bij een ernstige allergie altijd de keuken laten meekijken.</p>
+</footer>
+</div>
+
+<script>
+function normalize(str) {
+  return (str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9% ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function parseTerms(input) {
+  return input.split(",").map(s => normalize(s)).filter(Boolean);
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function containsWholeTerm(bag, term) {
+  const pattern = new RegExp("(^|\\s)" + escapeRegex(term) + "(?=$|\\s)");
+  return pattern.test(bag);
+}
+
+function ingredientBag(c) {
+  return normalize([c.name, c.resolvedName, ...(c.ingredients || [])].join(" "));
+}
+
+function allergenBag(c) {
+  return normalize((c.allergens || []).join(" "));
+}
+
+const ALLERGEN_GROUPS = {
+  "gluten":["gluten","tarwe","tarwebloem","tarwemeel","tarwezetmeel","tarwegriesmeel","tarwevezel","tarwegluten","tarwemoutmeel","tarwezuurdesem","durum","durumtarwe","durumgriesmeel","rogge","roggebloem","gerst","gerstemout","gerstemoutextract","gerstevlokken","spelt","kamut","haver","havermout","mout","moutextract","couscous","bulgur","seitan","paneermeel","broodkruim","broodkruimels","panko","orzo","grissini","croutons","naan","naanta"],
+  "melk":["melk","koemelk","volle melk","magere melk","halfvolle melk","melkpoeder","melkeiwit","melkeiwitten","melkvet","melkbestanddelen","melkchocolade","room","slagroom","zure room","kookroom","roomboter","boter","botervet","karnemelk","karnemelkpoeder","karne","wei","weipoeder","weipermeaat","wei eiwit","yoghurt","labneh","kaas","cheddar","mozzarella","parmezaan","parmezaanse","parmigiano","manchego","gorgonzola","geitenkaas","geitenmelk","brie","camembert","feta","ricotta","mascarpone","gouda","gecondenseerde melk","condens"],
+  "lactose":["lactose","melk","koemelk","volle melk","magere melk","melkpoeder","melkeiwit","melkeiwitten","room","slagroom","zure room","kookroom","roomboter","boter","botervet","karnemelk","wei","weipoeder","weipermeaat","yoghurt","labneh","kaas","cheddar","mozzarella","parmezaan","manchego","gorgonzola","geitenkaas","brie","feta","ricotta","mascarpone","gouda","gecondenseerde melk"],
+  "ei":["ei","eieren","eigeel","eidooier","eiwit","eipoeder","ei eiwit","ei eiwitpoeder","kippenei","kippenei eiwitpoeder","scharrelei","scharreleigeel","scharrel eigeel","scharreleiwit","heelei","scharrelheelei","meringue"],
+  "vis":["vis","zalm","tonijn","kabeljauw","koolvis","pollak","heek","pangasius","schol","pladijs","haring","ansjovis","sardine","makreel","forel","vissaus","vispoeder","visextract","surimi","kibbeling","wijting"],
+  "schaaldieren":["schaaldieren","schelpdieren","garnaal","garnalen","gamba","gambas","gamba s","scampi","kreeft","rivierkreeft","rivierkreeftjes","krab","langoustine","witpootgarnaal","noorse garnalen","noorse garnaal","penaeidea"],
+  "weekdieren":["weekdieren","inktvis","mossel","mosselen","oester","oesters","octopus","calamari","zeeoor","sint jakobsschelp","slak","escargot"],
+  "pinda":["pinda","pindas","pinda s","pindakaas","aardnoot","arachide"],
+  "noten":["noten","amandel","amandelen","hazelnoot","walnoot","cashew","cashewnoot","pecan","pistache","macadamia","paranoot","notenmix","pijnboompitten"],
+  "soja":["soja","sojabonen","sojaboon","sojasaus","soja eiwit","sojaeiwit","soja lecithine","sojalecithine","sojabloem","sojaolie","sojapasta","edamame","tofu","tempeh","miso"],
+  "sesam":["sesam","sesamzaad","sesamolie","sesampasta","sesamzaadpasta","tahin","tahini","za atar","gomasio"],
+  "mosterd":["mosterd","mosterdzaad","mosterdmeel","mosterdzaadpoeder","dijon"],
+  "selderij":["selderij","knolselderij","bleekselderij","selderijzaad","selderijblad"],
+  "sulfieten":["sulfieten","sulfiet","zwaveldioxide","natriumdisulfiet","natriummetabisulfiet","kaliumdisulfiet","disulfiet","e220","e221","e222","e223","e224","e225","e226","e227","e228","wijn","rode wijn","witte wijn","sherry","balsamico"],
+  "lupine":["lupine","lupinemeel"]
+};
+
+
+/* ===== Dieet- en voedselgroepen =====
+   Deze groepen klappen ALLEEN uit wanneer je de groepsnaam zelf zoekt.
+   Zo blijft zoeken op "tomaat" gewoon tomaat, terwijl "nachtschade" de hele
+   familie toont. Losse ingrediënten blijven dus onveranderd werken. */
+
+const G_NACHTSCHADE = [
+  "tomaat","tomaten","tomatenpuree","tomatenconcentraat","tomatensap","tomatensoep","tomatensaus",
+  "tomatenketchup","ketchup","pruimtomaten","gepofte tomaat","zongedroogde tomaat","zongedroogde tomaten",
+  "passata","marinarasaus","bruschetta salsa","salsa","pico del gallo","antiboise","tomaten cremesoepje",
+  "aardappel","aardappelen","aardappelzetmeel","gemodificeerd aardappelzetmeel","aardappelgratin",
+  "aardappelgratin taartje","aardappelflensje","aardappelpuree","aardappel puree","aardappelvlokken",
+  "friet","frietje","truffelfrietje","kentang","tator tots","pommes","gnocchi","rosti",
+  "paprika","paprikapoeder","paprika extract","paprika-extract","gerookte paprika","pimenton","piquillo",
+  "gegrilde paprika","gegrilde rode paprika","gegrilde gele paprika","rode paprika gedroogd",
+  "chili","chilipeper","chilipepers","chilipoeder","chiliflakes","chilisaus","rode chili","groene chilipeper",
+  "gezouten chilipepers","gemalen rode chilipepers","chili peper-extract","chipotle","ancho",
+  "jalapeno","jalapeno pepers","groene jalapeno pepers","spaanse peper","rode peper","rode peper gesneden",
+  "verse rode pepers","cayennepeper","cayenne","peperoncino","sambal","sambal oelek","tabasco",
+  "sriracha","sriracha mayonaise","harissa","piri piri","gochujang","ajvar","arrabbiata",
+  "aubergine","gegrilde aubergine","baba ganoush","goji","gojibes","gojibessen","physalis","tomatillo"
+];
+
+const G_PEULVRUCHTEN = [
+  "peulvruchten","peulvrucht","boon","bonen","bonenmeel","witte bonen","bruine bonen","kidneybonen",
+  "zwarte bonen","cannellini","borlotti","sperziebonen","haricots verts","tuinbonen","kievitsbonen",
+  "linzen","linzeneiwit","rode linzen","kikkererwt","kikkererwten","kikkererwtenmeel","hummus","houmous",
+  "erwt","erwten","doperwt","doperwten","doperwtenextract","erwteneiwit","erwteneiwitisolaat","erwtenmeel",
+  "kapucijners","soja","sojabonen","sojaboon","sojasaus","sojasauspoeder","soja eiwit","sojaeiwit",
+  "sojalecithine","soja lecithine","sojabloem","sojaolie","sojapasta","edamame","tofu","tempeh","miso",
+  "pinda","pindas","pindakaas","pindasaus","aardnoot","arachide","lupine","lupinemeel","falafel","johannesbroodpitmeel"
+];
+
+const G_CITRUS = [
+  "citrus","citroen","citroensap","citroenschil","citroenschuim","citroenpuree","citroensorbet",
+  "citroensorbetijs","gebrande citroen","citroenschijfje","gesneden partje citroen","citroen-limoen",
+  "citroenzuur","citrusvezel","limoen","limoensap","limoenblad","limoenblaadjes","gesneden limoen",
+  "sinaasappel","sinaasappelsap","sinaasappelschil","appelsien","mandarijn","mandarijnsap","mandarijnschuim",
+  "grapefruit","pomelo","yuzu","bergamot","kumquat","limonade siroop"
+];
+
+const G_HISTAMINE = [
+  "oude kaas","parmezaan","parmezaanse","parmezaanschuim","parmigiano","grana padano","gorgonzola",
+  "blauwader","roquefort","manchego","cheddar","brie","camembert","emmentaler","gruyere",
+  "wijn","rode wijn","witte wijn","rijstwijn","sherry","port","bier","champagne","prosecco",
+  "azijn","azijnpoeder","azijnzuur","wijnazijn","balsamico","balsamicoazijn","balsamicodressing","rijstazijn",
+  "zuurkool","kimchi","miso","sojasaus","sojasauspoeder","vissaus","worcestershire","worcestersaus",
+  "gistextract","gist","gistpoeder","zuurdesem","tempeh",
+  "salami","chorizo","pastrami","runderpastrami","serranoham","serrano","fuet","bacon","spek","ham","worst",
+  "gerookte zalm","tonijn","tonijnsalade","tonijntartaar","makreel","ansjovis","sardine","haring","surimi",
+  "spinazie","spinaziepoeder","spinazielasagne","avocado","tomaat","tomaten","tomatenpuree","aubergine",
+  "chocolade","melkchocolade","cacao","cacaopoeder","cacaomassa","cacaoboter","cacaobestanddelen",
+  "walnoot","cashew","pinda","aardbei","ananas","citroen","sinaasappel","papaja"
+];
+
+const G_GIST = [
+  "gist","gistextract","gistpoeder","biergist","zuurdesem","desem","brood","broodkruim","broodkruimels",
+  "paneermeel","panko","croutons","knoflook croutons","naan","grissini","bierdeeg","bier",
+  "wijn","rode wijn","witte wijn","sojasaus","miso","tempeh","zuurkool","kimchi","azijn","balsamico",
+  "smaakversterker","bouillon","bouillonpoeder","marmite"
+];
+
+const G_ALCOHOL = [
+  "alcohol","wijn","rode wijn","witte wijn","rijstwijn","kookwijn","sherry","port","madeira","marsala",
+  "bier","pils","champagne","prosecco","cava","likeur","rum","cognac","brandy","whisky","wodka","gin",
+  "amaretto","triple sec","cointreau","grand marnier","pernod","calvados","vermouth","limoncello","baileys"
+];
+
+const G_KOOL = [
+  "kool","koolsoorten","kruisbloemigen","witte kool","rode kool","spitskool","boerenkool","savooiekool",
+  "chinese kool","paksoi","spruitjes","spruiten","broccoli","broccolirijst","bloemkool","bloemkoolsalade",
+  "gepaneerde bloemkool","koolsalade","koolrabi","koolraap","raap","rucola","radijs","radijsjes","rammenas",
+  "mierikswortel","wasabi","wasabipoeder","wasabikruiding","mosterd","mosterdzaad","mosterdmeel","dijon",
+  "waterkers","tuinkers","romanesco"
+];
+
+const G_PADDENSTOEL = [
+  "paddenstoel","paddenstoelen","champignon","champignons","kastanjechampignon","shiitake","oesterzwam",
+  "eekhoorntjesbrood","portobello","truffel","truffelmayonaise","truffelstukjes","truffeltapenade",
+  "truffelolie","truffelfrietje","gorgonzola","blauwader","roquefort","brie","camembert","schimmelkaas",
+  "quorn","mycoproteine"
+];
+
+const G_ALLIUM = [
+  "ui","uien","uienpoeder","ui poeder","bosui","lente-ui","lenteui","zilverui","zilveruien","rode ui",
+  "gefrituurde ui","uienchutney","amsterdamse uien relish","zoetzure komkommer ui","zoetzure rode ui",
+  "sjalot","sjalotten","prei","bieslook","bieslooksaus","daslook",
+  "knoflook","knoflookpoeder","knoflookpuree","knoflooksaus","knoflookmayonaise","knoflook croutons",
+  "knoflook olie","knoflook orzo","look","aioli"
+];
+
+const G_DIERLIJK = [
+  "vlees","rundvlees","varkensvlees","kippenvlees","kalfsvlees","gehakt","rund","varken","kip","kalfsmuis",
+  "bacon","spek","buikspek","ham","serranoham","fuet","worst","knakworst","hotdog","pastrami","chorizo",
+  "shortrib","stoofvlees","draadjesvlees","steak","pepersteak","schnitzel","kipsate","carpaccio","beef",
+  "ossenhaas","sucade","ribfingers","runderfond","kippenbouillon","runderbouillon","eend","lam","kalkoen",
+  "vis","zalm","tonijn","kabeljauw","koolvis","pangasius","haring","ansjovis","makreel","forel","vissaus",
+  "vispoeder","visextract","surimi","kibbeling","garnaal","garnalen","gamba","scampi","kreeft","krab",
+  "mossel","mosselen","oester","oesters","inktvis","calamari","octopus",
+  "melk","koemelk","room","slagroom","kookroom","boter","roomboter","botervet","karnemelk","yoghurt","labneh",
+  "kaas","cheddar","mozzarella","parmezaan","feta","geitenkaas","brie","mascarpone","ricotta","gouda",
+  "melkpoeder","melkeiwit","wei","weipoeder","stremsel","roomijs","gecondenseerde melk",
+  "ei","eieren","eigeel","eidooier","eiwit","eipoeder","kippenei","scharrelei","meringue","mayonaise",
+  "honing","gelatine","karmijn","e120","bijenwas","schellak"
+];
+
+const G_VEGETARISCH = [
+  "vlees","rundvlees","varkensvlees","kippenvlees","kalfsvlees","gehakt","rund","varken","kip","kalfsmuis",
+  "bacon","spek","buikspek","ham","serranoham","fuet","worst","knakworst","hotdog","pastrami","chorizo",
+  "shortrib","stoofvlees","draadjesvlees","steak","pepersteak","schnitzel","kipsate","carpaccio","beef",
+  "ossenhaas","sucade","ribfingers","runderfond","kippenbouillon","runderbouillon","eend","lam","kalkoen",
+  "vis","zalm","tonijn","kabeljauw","koolvis","pangasius","haring","ansjovis","makreel","forel","vissaus",
+  "vispoeder","visextract","surimi","kibbeling","garnaal","garnalen","gamba","scampi","kreeft","krab",
+  "mossel","mosselen","oester","oesters","inktvis","calamari","octopus",
+  "gelatine","stremsel","karmijn","e120","worcestershire","worcestersaus"
+];
+
+const G_GLUTAMAAT = [
+  "glutamaat","mononatriumglutamaat","smaakversterker","smaakversterkers","e621","e627","e631","e635",
+  "gistextract","gist","bouillon","bouillonpoeder","kippenbouillon","runderbouillon","groentebouillon",
+  "sojasaus","vissaus","maggi","aroma","aroma s","natuurlijk aroma"
+];
+
+const G_SUIKER = [
+  "suiker","suikers","rietsuiker","suikerriet","suikerrietmelasse","suikerbietstroop","suikerbietenpulp",
+  "suikersiroop","suikerstroop","basterdsuiker","poedersuiker","glucose","glucosepoeder","glucosesiroop",
+  "glucosestroop","glucose-fructose","glucose-fructosestroop","fructose","fructosestroop","fructosegehalte",
+  "dextrose","maltose","maltodextrine","lactose","siroop","maissiroop","appelstroop","honing","agavesiroop",
+  "ahornsiroop","melasse","karamel","karamelsiroop","sorbitol","xylitol","maltitol","aspartaam","sucralose"
+];
+
+const G_FODMAP = [
+  "ui","uien","uienpoeder","bosui","lente-ui","zilverui","zilveruien","rode ui","sjalot","sjalotten","prei",
+  "knoflook","knoflookpoeder","knoflookpuree","knoflooksaus","knoflookmayonaise","look","aioli",
+  "tarwe","tarwebloem","tarwemeel","tarwezetmeel","durum","couscous","bulgur","brood","paneermeel","panko",
+  "croutons","naan","orzo","pasta","spaghetti","penne","rogge","gerst",
+  "peulvruchten","bonen","witte bonen","bruine bonen","kidneybonen","linzen","kikkererwten","hummus",
+  "doperwt","doperwten","erwten","soja","sojabonen","edamame","cashew","pistache",
+  "melk","koemelk","room","slagroom","yoghurt","karnemelk","ijs","roomijs","gecondenseerde melk","lactose",
+  "appel","appelblokjes","appelpartjes","appelstroop","peer","mango","kersen","watermeloen","perzik",
+  "abrikoos","nectarine","pruim","vijg","vijgen","vijgenjam","dadel","rozijn","rozijnen",
+  "honing","agavesiroop","fructosestroop","glucose-fructosestroop","sorbitol","xylitol","maltitol",
+  "bloemkool","gepaneerde bloemkool","champignon","champignons","paddenstoelen","asperge","artisjok",
+  "zuurkool","kimchi","cashewnoot"
+];
+
+const G_ZADEN = [
+  "zaden","zaad","pitten","sesam","sesamzaad","sesamolie","sesampasta","tahin","tahini","gomasio","za atar",
+  "zonnebloempit","zonnebloempitten","zonnebloemolie","zonnebloemlecithine","pompoenpit","pompoenpitten",
+  "lijnzaad","maanzaad","chiazaad","hennepzaad","papaverzaad","quinoazaad","pijnboompitten",
+  "mosterdzaad","korianderzaad","venkelzaad","komijnzaad","selderijzaad","karwijzaad","koolzaad","raapzaad"
+];
+
+const G_GRANEN = [
+  "granen","graan","tarwe","tarwebloem","tarwemeel","tarwezetmeel","tarwegriesmeel","tarwevezel","tarwegluten",
+  "durum","durumtarwe","durumgriesmeel","spelt","kamut","rogge","roggebloem","gerst","gerstemout","haver",
+  "havermout","mout","moutextract","couscous","bulgur","orzo","seitan","brood","broodkruim","paneermeel",
+  "panko","croutons","naan","grissini","pasta","spaghetti","penne","noedels","mie",
+  "rijst","rijstbloem","rijstebloem","rijstmeel","rijstzetmeel","rijstolie","rijstazijn","broccolirijst",
+  "mais","maisbloem","maiszetmeel","maissiroop","polenta","quinoa","quinoazaad","boekweit","boekweitsalade",
+  "gierst","sorghum","teff","amarant","tapioca","tapiocazetmeel","zetmeel"
+];
+
+const G_PITTIG = [
+  "pittig","scherp","chili","chilipeper","chilipepers","chilipoeder","chiliflakes","chilisaus","rode chili",
+  "groene chilipeper","gezouten chilipepers","gemalen rode chilipepers","chili peper-extract","chipotle",
+  "jalapeno","groene jalapeno pepers","spaanse peper","rode peper","rode peper gesneden","verse rode pepers",
+  "cayennepeper","cayenne","peperoncino","sambal","sambal oelek","tabasco","sriracha","sriracha mayonaise",
+  "harissa","piri piri","gochujang","arrabbiata","wasabi","wasabipoeder","wasabikruiding","mierikswortel",
+  "currypasta","rode curry","groene curry"
+];
+
+const ONE_WAY_GROUPS = {
+  "nachtschade": G_NACHTSCHADE, "nachtschades": G_NACHTSCHADE,
+  "nachtschadefamilie": G_NACHTSCHADE, "solanaceae": G_NACHTSCHADE,
+
+  "peulvruchten": G_PEULVRUCHTEN, "peulvrucht": G_PEULVRUCHTEN, "peulen": G_PEULVRUCHTEN,
+
+  "citrus": G_CITRUS, "citrusvruchten": G_CITRUS, "citrusvrucht": G_CITRUS,
+
+  "histamine": G_HISTAMINE, "histamine intolerantie": G_HISTAMINE, "histaminevrij": G_HISTAMINE,
+
+  "gist": G_GIST, "gistvrij": G_GIST, "fermentatie": G_GIST, "gefermenteerd": G_GIST,
+
+  "alcohol": G_ALCOHOL, "alcoholvrij": G_ALCOHOL, "drank": G_ALCOHOL,
+
+  "kool": G_KOOL, "koolsoorten": G_KOOL, "kruisbloemigen": G_KOOL, "brassica": G_KOOL,
+
+  "paddenstoelen": G_PADDENSTOEL, "paddenstoel": G_PADDENSTOEL, "champignons": G_PADDENSTOEL,
+  "schimmel": G_PADDENSTOEL, "schimmels": G_PADDENSTOEL,
+
+  "uienfamilie": G_ALLIUM, "ui familie": G_ALLIUM, "allium": G_ALLIUM, "lookfamilie": G_ALLIUM,
+
+  "dierlijk": G_DIERLIJK, "dierlijke producten": G_DIERLIJK, "veganistisch": G_DIERLIJK, "vegan": G_DIERLIJK,
+
+  "vegetarisch": G_VEGETARISCH, "vega": G_VEGETARISCH,
+
+  "glutamaat": G_GLUTAMAAT, "smaakversterker": G_GLUTAMAAT, "smaakversterkers": G_GLUTAMAAT, "msg": G_GLUTAMAAT,
+
+  "suiker": G_SUIKER, "suikers": G_SUIKER, "suikervrij": G_SUIKER,
+
+  "fodmap": G_FODMAP, "fodmaps": G_FODMAP, "prikkelbare darm": G_FODMAP,
+
+  "zaden": G_ZADEN, "pitten": G_ZADEN, "zaden en pitten": G_ZADEN,
+
+  "granen": G_GRANEN, "graan": G_GRANEN, "graanvrij": G_GRANEN,
+
+  "pittig": G_PITTIG, "scherp": G_PITTIG, "heet": G_PITTIG
+};
+
+const INGREDIENT_VARIANTS = {
+  "ui":["ui","uien","bosui","zilverui","zilveruien","rode ui","lente ui","lenteui","sjalot","sjalotten","uienpoeder","ui poeder","gefrituurde ui","amsterdamse uien relish","zoetzure komkommer ui","zoetzure rode ui","uienchutney","bieslook","bieslooksaus"],
+  "knoflook":["knoflook","knoflookpoeder","knoflookpuree","knoflooksaus","knoflookmayonaise","knoflook croutons","knoflook olie","knoflook orzo","look","aioli"],
+  "kaas":["kaas","cheddar","cheddarsaus","mozzarella","parmezaan","parmezaanse kaas","parmezaanschuim","parmigiano","grana padano","gouda","brie","camembert","roomkaas","mascarpone","ricotta","gorgonzola","manchego","feta","geitenkaas","geitenkaasrolletje","kaassaus","kaaskroketje"],
+  "peper":["peper","zwarte peper","witte peper","rode peper","peperkorrels","chili","chilipoeder","chilipeper","jalapeno","jalapeño","cayennepeper","spaanse peper","pepersteak","pepersaus"],
+  "paprika":["paprika","paprikapoeder","paprika extract","paprika-extract","paprikaextract","gerookte paprika","gegrilde paprika","pimenton","piquillo","chili","chilipeper","chilipepers","chilipoeder","chilivlokken","chili vlokken","chiliflakes","chilisaus","jalapeno","jalapeño","cayenne","cayennepeper","spaanse peper","rode peper","sriracha","sambal","piri piri","harissa","chipotle","gochujang","ajvar","tabasco","pepers"],
+  "tomaat":["tomaat","tomaten","tomatenpuree","tomatensap","pruimtomaten","tomatensoep","tomatensaus","marinarasaus","bruschetta salsa","pico del gallo","antiboise","tomatenketchup","gepofte tomaat"],
+  "citroen":["citroen","citroensap","citroenschil","citroenschuim","citroenpuree","citroensorbet","citroensorbetijs","gebrande citroen","citroenschijfje","gesneden partje citroen"],
+  "limoen":["limoen","limoensap","limoenblad","gesneden limoen"],
+  "aardappel":["aardappel","aardappelen","aardappelzetmeel","aardappelgratin","aardappelgratin taartje","aardappelflensje","aardappelpuree","aardappel puree","puree","puree met doperwten","friet","frietje","aardappelvlokken","kentang","tator tots"],
+  "kip":["kip","kippenvlees","kippenborst","kiphaas","kiphaasjes","kippendij","kippendijvlees","krokante kippenhaas","kipsate","kipsaté","butter chicken","wrap pollo","pollo","kippenhaasje"],
+  "rund":["rund","rundvlees","rundervlees","runderfond","runderhamburger","runderhamburgertje","runderpastrami","beef","beef tataki","carpaccio","steak","steak tartaar","pepersteak","ossenhaas","ossenhaasspiesje","stoofvlees","draadjesvlees","sucade","pastrami","kalfsvlees","kalfsmuis","tataki"],
+  "varken":["varken","varkensvlees","varkenshaas","bacon","baconstrip","bacon jam","spek","buikspek","oosterse buikspek","fuet","serranoham","serrano","ham","chorizo","ribfinger","ribfingers","shortrib","hotdog","knakworst","worst","schnitzel","saucijs"],
+  "vis":["vis","zalm","gerookte zalm","verse zalm","zalmsnippers","tonijn","tonijnsalade","tonijntartaar","kabeljauw","kabeljauwsalade","koolvis","heek","vissaus","vispoeder","surimi","kibbeling","ansjovis"],
+  "garnaal":["garnaal","garnalen","gamba","gambas","gamba s","gamba ringen","noorse garnalen","witpootgarnaal","rivierkreeft","rivierkreeftjes","krab","scampi"],
+  "brood":["brood","broodje","toast","brioche","brioche toast","brioche bolletje","viking bread","bao bun","hotdogbroodje","grissini","croutons","knoflook croutons","naan","naanta","mini naanta","wrap","tortilla","tortillachips","cracker","nori cracker","pappadum","pappadums","suikerwafel","wafel"],
+  "rijst":["rijst","witte rijst","rijstebloem","rijstmeel","rijstzetmeel","mihoen","risotto"],
+  "pasta":["pasta","orzo","knoflook orzo","truffel orzo","lasagne","spinazielasagne","gnocchi","noedels","spaghetti"],
+  "paddenstoel":["paddenstoel","paddenstoelen","champignon","champignons","bundelzwam","bundelzwammen","shiitake","oesterzwam","kastanjechampignon","pulled paddo","pulled paddos","portobello","truffel","truffeltapenade"],
+  "sla":["sla","little gem","littlegem","rucola","frisee","kruidensla","ijsbergsla","veldsla","salade"],
+  "saus":["saus","dressing","vinaigrette","sladressing","mayonaise","mayo","jus","saliejus","vleesjus","relish","compote","ketchup","bbq","bbq saus","hoisin","hoisin saus","hoisin mayonaise","sriracha","sriracha mayonaise","pepersaus","hollandaise","hollandaisesaus","pindasaus","cheddarsaus","remouladesaus","antiboise","piccalilly","piccalilly saus","tonnato","tonijnmayonaise","truffelmayonaise","knoflookmayonaise","thai dressing","soja knoflook dressing","balsamicodressing","honing tijmsaus","bieslooksaus","rode wijnsaus","bacon jam","dip"],
+  "kruiden":["kruiden","peterselie","bieslook","kervel","basilicum","oregano","tijm","rozemarijn","koriander","dille","tuinkers","munt","salie","dragon","lavas","za atar","kruidensla","kruidenolie","groene kruidencrumble","kruidencrumble"],
+  "fruit":["fruit","appel","appelblokjes","appelpartjes","ananas","citroen","limoen","sinaasappel","mandarijn","vijg","vijgenjam","cranberry","kersen","kers","rode bes","rode bessen","framboos","passievrucht","druiven","bes","bessen","rood fruit"]
+};
+
+function matchesSmartTerm(component, term) {
+  term = normalize(term);
+  if (!term) return true;
+  const bag = ingredientBag(component) + " " + allergenBag(component);
+  const targets = new Set([term]);
+  const collect = (key, list) => {
+    if (normalize(key) === term || list.some(a => normalize(a) === term)) {
+      targets.add(normalize(key));
+      list.forEach(a => targets.add(normalize(a)));
+    }
+  };
+  for (const key in ALLERGEN_GROUPS) collect(key, ALLERGEN_GROUPS[key]);
+  for (const key in INGREDIENT_VARIANTS) collect(key, INGREDIENT_VARIANTS[key]);
+  // Eenrichtingsgroepen: alleen uitklappen op de groepsnaam zelf.
+  for (const key in ONE_WAY_GROUPS) {
+    if (normalize(key) === term) ONE_WAY_GROUPS[key].forEach(a => targets.add(normalize(a)));
+  }
+  if (term === "vlees" || term === "vleeswaren") {
+    ["vlees","rundvlees","varkensvlees","kippenvlees","kalfsvlees","gehakt","rund","varken","kip","kalfsmuis","bacon","spek","buikspek","ham","serranoham","fuet","worst","knakworst","hotdog","pastrami","runderpastrami","shortrib","stoofvlees","draadjesvlees","steak","pepersteak","schnitzel","kipsate","kippenhaasje","carpaccio","beef","ossenhaas","sucade","ribfingers"].forEach(m => targets.add(normalize(m)));
+  }
+  for (const t of targets) {
+    if (t && containsWholeTerm(bag, t)) return true;
+  }
+  return false;
+}
+
+
+</script>
+<script>
+{
+let DATA=[];
+const AL=[['gl','Gluten'],['me','Melk / lactose'],['ei','Ei'],['vi','Vis'],['sc','Schaaldieren'],['we','Weekdieren'],['pi',"Pinda's"],['no','Noten'],['so','Soja'],['ss','Sesam'],['mo','Mosterd'],['se','Selderij'],['su','Sulfiet'],['lu','Lupine']];
+const ANAME=Object.fromEntries(AL.map(a=>[a[0],a[1].toLowerCase()]));
+const KEYMAP={gluten:'gl',tarwe:'gl',melk:'me',lactose:'me',zuivel:'me',koemelk:'me',ei:'ei',eieren:'ei',vis:'vi',schaaldieren:'sc',schaaldier:'sc',weekdieren:'we',weekdier:'we',pinda:'pi',pindas:'pi',pinda_s:'pi',noten:'no',noot:'no',soja:'so',sesam:'ss',mosterd:'mo',selderij:'se',selder:'se',sulfiet:'su',sulfieten:'su',lupine:'lu',
+ 'gluten':'gl','melk lactose':'me',"pinda's":'pi'};
+const GROUPS=['Nachtschade','Peulvruchten','Citrus','Histamine','Gist','Alcohol','Kool','Paddenstoelen','Uienfamilie','Vegetarisch','Vegan','Glutamaat','Suiker','FODMAP','Zaden','Granen','Pittig','Halal'];
+const CARDS=['Menukaart','Kinderkaart','Veganistische kaart','Drankenkaart'];
+const LV={3:'bevat',2:'kan bevatten',1:'onbekend'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const parse=s=>{const o={};(s||'').replace(/([a-z]{2})(\d)/g,(m,k,v)=>{if(ANAME[k]&&!o[k])o[k]=+v});return o};
+function prep(){for(const d of DATA){d.A=parse(d.a);for(const p of d.p){p.A=parse(p.a);p.C={name:p.n,resolvedName:(p.v||[]).join(' '),ingredients:p.i||[],allergens:[]}}}}
+
+let S={fields:[''],al:[],card:'Menukaart'};
+const $=i=>document.getElementById(i);
+const keyOf=t=>{const n=normalize(t);return KEYMAP[n]||KEYMAP[n.replace(/ /g,'_')]||null};
+function terms(){const out=[];for(const f of S.fields)for(const t of f.split(',')){const x=t.trim();if(x)out.push(x)}return out}
+
+function evalDish(d,ts){
+  // returns per component worst level + reasons
+  const comps=d.p.map(p=>({p,l:0,why:[]}));
+  let dishL=0;const dishWhy=[];
+  const keys=[...S.al.map(k=>[k,ANAME[k]])];
+  const free=[];for(const t of ts){const k=keyOf(t);if(k){if(!keys.some(x=>x[0]===k))keys.push([k,t])}else free.push(t)}
+  for(const [k,label] of keys){const dl=d.A[k]||0;if(dl>dishL)dishL=dl;let found=0;
+    for(const c of comps){const l=c.p.A[k]||0;if(l){found=1;c.l=Math.max(c.l,l);c.why.push(LV[l]+' '+ANAME[k])}}
+    if(dl&&!found)dishWhy.push(LV[dl]+' '+ANAME[k]+' (volgens InOne, onderdeel niet bekend)')}
+  for(const t of free){const T=normalize(t);
+    for(const c of comps){const hit=T==='halal'?(matchesSmartTerm(c.p.C,'vlees')&&!matchesSmartTerm(c.p.C,'halal')):matchesSmartTerm(c.p.C,t);if(hit){c.l=3;c.why.push(T==='halal'?'niet halal':'bevat '+t)}}}
+  const worst=Math.max(dishL,...comps.map(c=>c.l),0);
+  return {worst,comps,dishWhy};
+}
+
+function hl(text,ts){let h=esc(text);for(const t of ts){const n=t.trim();if(n.length<2)continue;try{h=h.replace(new RegExp('('+esc(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')}catch(e){}}return h}
+
+function compHtml(c,ts){const p=c.p;const tags=Object.entries(p.A).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<span class="tag t'+v+'">'+LV[v]+' '+esc(ANAME[k])+'</span>').join('');
+  const ing=(p.i&&p.i.length)?'<p class="ing">'+hl(p.i.join(', '),ts)+'</p>':'<p class="noi">Geen etiket gekoppeld in InOne'+((p.v&&p.v.length)?' · bestaat uit: '+esc(p.v.join(', ')):'')+'</p>';
+  return '<div class="comp'+(c.l===3?' hit':'')+'"><p class="cname">'+esc(p.n)+'</p>'+(tags?'<div class="tags">'+tags+'</div>':'')+ing+'</div>'}
+
+function card(d,r,ts){
+  const st=r.worst===3?'<span class="state s3">Niet serveren</span>':r.worst?'<span class="state s2">Let op</span>':'<span class="state s0">Geen probleem</span>';
+  const no=r.comps.filter(c=>c.l===3),may=r.comps.filter(c=>c.l&&c.l<3);
+  const li=a=>'<ul class="hits">'+a.map(c=>'<li><strong>'+esc(c.p.n)+'</strong> <span class="why">'+esc([...new Set(c.why)].join(', '))+'</span></li>').join('')+'</ul>';
+  const main=(no.length?'<p class="label r">Niet serveren — weglaten of vervangen:</p>'+li(no):'')+(may.length?'<p class="label a">Kan sporen bevatten / onbekend:</p>'+li(may):'')+(r.dishWhy.length?'<p class="label r">Let op:</p><ul class="hits">'+r.dishWhy.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'');
+  const show=r.worst?r.comps.filter(c=>c.l):r.comps;
+  return '<article class="card"><div class="chead"><div><h2 class="ctitle">'+esc(d.n)+'</h2>'+(d.c?'<div class="ccat">'+esc(d.c)+'</div>':'')+'</div>'+st+'</div>'+(main?'<div class="cmain">'+main+'</div>':'')+
+   '<details><summary>'+(r.worst?'Ingrediënten van deze onderdelen':'Alle onderdelen en ingrediënten')+'</summary><div class="dwrap">'+show.map(c=>compHtml(c,ts)).join('')+(r.worst&&show.length<r.comps.length?'<p class="noi">Overige onderdelen: '+esc(r.comps.filter(c=>!c.l).map(c=>c.p.n).join(', '))+'</p>':'')+'</div></details></article>'}
+
+function drawFields(){$('fields').innerHTML=S.fields.map((v,i)=>'<div class="frow"><input class="search" id="q'+i+'" data-i="'+i+'" type="text" autocomplete="off" placeholder="'+(i?'Nog een allergie…':'Allergie of ingrediënt, bijv. paprika…')+'" aria-label="Allergie '+(i+1)+'" value="'+esc(v)+'">'+(i===S.fields.length-1?'<button class="fbtn" type="button" data-add aria-label="Extra veld toevoegen">+</button>':'<button class="fbtn" type="button" data-rm="'+i+'" aria-label="Veld verwijderen">−</button>')+'</div>').join('')}
+function drawChips(){
+  $('al').innerHTML=AL.map(([k,n])=>'<button type="button" class="chip" data-k="'+k+'" aria-pressed="'+S.al.includes(k)+'">'+esc(n)+'</button>').join('');
+  const tt=terms().map(normalize);
+  $('gr').innerHTML=GROUPS.map(g=>'<button type="button" class="chip" data-g="'+g+'" aria-pressed="'+tt.includes(normalize(g))+'">'+g+'</button>').join('');
+  $('tabs').innerHTML=CARDS.map(c=>'<button type="button" data-c="'+esc(c)+'" aria-pressed="'+(S.card===c)+'">'+esc(c.replace(' kaart',''))+'</button>').join('')}
+function results(){
+  const ts=terms();const list=DATA.filter(d=>d.k===S.card);
+  if(!ts.length&&!S.al.length){$('out').innerHTML='<p class="meta"><span>'+list.length+' items op de '+esc(S.card.toLowerCase())+'</span></p><div class="empty">Vul hierboven een allergie of ingrediënt in, of tik een allergeen aan.</div>';return}
+  const rs=list.map(d=>[d,evalDish(d,ts)]);
+  const bad=rs.filter(x=>x[1].worst).sort((a,b)=>b[1].worst-a[1].worst);const ok=rs.filter(x=>!x[1].worst);
+  $('out').innerHTML='<p class="meta"><span>'+bad.filter(x=>x[1].worst===3).length+' niet serveren · '+bad.filter(x=>x[1].worst<3).length+' let op · '+ok.length+' geen probleem</span><button type="button" id="clr">Alles wissen</button></p>'+
+   (bad.length?'<div class="results">'+bad.map(([d,r])=>card(d,r,ts)).join('')+'</div>':'<div class="empty">Geen gerechten gevonden met deze allergie op de '+esc(S.card.toLowerCase())+'.</div>')+
+   (ok.length?'<details class="okwrap"><summary>Geen probleem gevonden ('+ok.length+')</summary><div class="oklist">'+ok.map(([d])=>'<span>'+esc(d.n)+'</span>').join('')+'</div></details>':'');
+  const c=$('clr');if(c)c.onclick=()=>{S.fields=[''];S.al=[];drawFields();update()}}
+function update(){drawChips();if(loaded)results()}
+
+$('f').onsubmit=e=>{e.preventDefault();document.activeElement?.blur?.();update()};
+$('fields').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){S.fields[+i]=e.target.value;update()}});
+$('fields').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('add' in b.dataset){S.fields.push('');drawFields();$('q'+(S.fields.length-1)).focus()}else{S.fields.splice(+b.dataset.rm,1);drawFields();update()}});
+$('al').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;S.al=S.al.includes(k)?S.al.filter(x=>x!==k):[...S.al,k];update()};
+$('gr').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;const n=normalize(g);
+  const i=S.fields.findIndex(f=>f.split(',').some(t=>normalize(t)===n));
+  if(i>=0){S.fields[i]=S.fields[i].split(',').filter(t=>normalize(t)!==n).join(',').trim();if(!S.fields[i]&&S.fields.length>1)S.fields.splice(i,1)}
+  else{const e2=S.fields.findIndex(f=>!f.trim());if(e2>=0)S.fields[e2]=g;else S.fields.push(g)}
+  drawFields();update()};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.card=b.dataset.c;try{localStorage.setItem('zusje-kaart',S.card)}catch(x){}update()};
+function snap(){}
+let loaded=false;const start=d=>{if(d&&d.fields)S=Object.assign(S,d);else{try{const c=localStorage.getItem('zusje-kaart');if(CARDS.includes(c))S.card=c}catch(x){}}drawFields();drawChips();$('out').innerHTML='<p class="meta">Gerechten laden…</p>';fetch('data.json').then(r=>r.json()).then(j=>{DATA=j;prep();loaded=true;update()}).catch(()=>{$('out').innerHTML='<div class="empty">De gegevens konden niet geladen worden. Ververs de pagina.</div>'})};
+window.claude?.hot?.snapshot?.(()=>S);
+const H='f5733768a3aea0b9218c5a75d3cffc3b2cf00c6e8c62be76fcae4cd2ac9fcf00';
+const go=()=>{document.getElementById('gate').remove();document.body.classList.remove('locked');start()};
+let ok=false;try{ok=sessionStorage.getItem('zusje_allergenen_unlocked')==='1'}catch(x){}
+if(ok)go();else{document.getElementById('gf').onsubmit=async e=>{e.preventDefault();const v=document.getElementById('pw').value;
+ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const hex=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+ if(hex===H){try{sessionStorage.setItem('zusje_allergenen_unlocked','1')}catch(x){}go()}else document.getElementById('perr').textContent='Onjuist wachtwoord';};document.getElementById('pw').focus()}
+}
+</script>
+</body>
+</html>
